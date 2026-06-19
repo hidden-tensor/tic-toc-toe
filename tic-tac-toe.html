@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Tic-Tac-Toe · Abhi vs Harvijay</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0d0d1a;
+      --surface: #13132b;
+      --border: #2a2a55;
+      --x-color: #f94b7b;
+      --o-color: #4bcbf9;
+      --win-glow: #ffe77a;
+      --text: #e8e8ff;
+      --muted: #6666aa;
+      --radius: 18px;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Space Grotesk', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background-image:
+        radial-gradient(ellipse at 20% 20%, rgba(79, 70, 229, 0.12) 0%, transparent 60%),
+        radial-gradient(ellipse at 80% 80%, rgba(249, 75, 123, 0.10) 0%, transparent 60%);
+    }
+
+    h1 {
+      font-family: 'Space Mono', monospace;
+      font-size: clamp(1.8rem, 6vw, 3rem);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      margin-bottom: 6px;
+      background: linear-gradient(135deg, var(--x-color) 0%, var(--o-color) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .subtitle {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 36px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    /* Score board */
+    .scoreboard {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 28px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 24px;
+    }
+
+    .score-item {
+      text-align: center;
+      min-width: 80px;
+    }
+
+    .score-label {
+      font-size: 0.75rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+
+    .score-name {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .score-value {
+      font-family: 'Space Mono', monospace;
+      font-size: 1.6rem;
+      font-weight: 700;
+    }
+
+    .score-item.x .score-name  { color: var(--x-color); }
+    .score-item.x .score-value { color: var(--x-color); }
+    .score-item.o .score-name  { color: var(--o-color); }
+    .score-item.o .score-value { color: var(--o-color); }
+    .score-item.draw .score-value { color: var(--muted); }
+
+    .score-divider {
+      width: 1px;
+      background: var(--border);
+      margin: 0 4px;
+    }
+
+    /* Status */
+    .status {
+      font-size: 1.05rem;
+      font-weight: 600;
+      margin-bottom: 20px;
+      min-height: 28px;
+      letter-spacing: 0.02em;
+      text-align: center;
+      transition: color 0.3s;
+    }
+
+    .status .player-x { color: var(--x-color); }
+    .status .player-o { color: var(--o-color); }
+    .status .win-text  { color: var(--win-glow); }
+
+    /* Board */
+    .board {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 28px;
+    }
+
+    .cell {
+      width: clamp(88px, 22vw, 110px);
+      height: clamp(88px, 22vw, 110px);
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Space Mono', monospace;
+      font-size: clamp(2rem, 8vw, 3rem);
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+      user-select: none;
+    }
+
+    .cell:hover:not(.taken) {
+      background: #1e1e3c;
+      border-color: #4444aa;
+      transform: scale(1.04);
+    }
+
+    .cell.taken { cursor: default; }
+    .cell.x { color: var(--x-color); border-color: rgba(249, 75, 123, 0.4); }
+    .cell.o { color: var(--o-color); border-color: rgba(75, 203, 249, 0.4); }
+
+    .cell.win {
+      animation: winPulse 0.6s ease forwards;
+      border-color: var(--win-glow) !important;
+      background: rgba(255, 231, 122, 0.08) !important;
+    }
+
+    @keyframes winPulse {
+      0%   { transform: scale(1); box-shadow: none; }
+      50%  { transform: scale(1.1); box-shadow: 0 0 24px var(--win-glow); }
+      100% { transform: scale(1.05); box-shadow: 0 0 14px var(--win-glow); }
+    }
+
+    .cell .mark {
+      display: inline-block;
+      animation: popIn 0.2s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.4) rotate(-15deg); opacity: 0; }
+      to   { transform: scale(1) rotate(0deg);    opacity: 1; }
+    }
+
+    /* Buttons */
+    .controls { display: flex; gap: 12px; }
+
+    button {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 600;
+      padding: 12px 24px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+      letter-spacing: 0.03em;
+    }
+
+    button:hover {
+      background: #1e1e3c;
+      border-color: #5555bb;
+      transform: translateY(-2px);
+    }
+
+    button.primary {
+      background: linear-gradient(135deg, #f94b7b22, #4bcbf922);
+      border-color: #5555bb;
+    }
+
+    .footer {
+      margin-top: 40px;
+      font-size: 0.75rem;
+      color: var(--muted);
+      letter-spacing: 0.05em;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Tic-Tac-Toe</h1>
+  <p class="subtitle">Abhi vs Harvijay · First to win takes glory</p>
+
+  <div class="scoreboard">
+    <div class="score-item x">
+      <div class="score-label">Player X</div>
+      <div class="score-name">Abhi</div>
+      <div class="score-value" id="score-x">0</div>
+    </div>
+    <div class="score-divider"></div>
+    <div class="score-item draw">
+      <div class="score-label">Draws</div>
+      <div class="score-name" style="color:var(--muted)">—</div>
+      <div class="score-value" id="score-draw">0</div>
+    </div>
+    <div class="score-divider"></div>
+    <div class="score-item o">
+      <div class="score-label">Player O</div>
+      <div class="score-name">Harvijay</div>
+      <div class="score-value" id="score-o">0</div>
+    </div>
+  </div>
+
+  <div class="status" id="status">
+    <span class="player-x">Abhi</span>'s turn (X)
+  </div>
+
+  <div class="board" id="board">
+    <div class="cell" data-i="0"></div>
+    <div class="cell" data-i="1"></div>
+    <div class="cell" data-i="2"></div>
+    <div class="cell" data-i="3"></div>
+    <div class="cell" data-i="4"></div>
+    <div class="cell" data-i="5"></div>
+    <div class="cell" data-i="6"></div>
+    <div class="cell" data-i="7"></div>
+    <div class="cell" data-i="8"></div>
+  </div>
+
+  <div class="controls">
+    <button class="primary" onclick="resetGame()">New Game</button>
+    <button onclick="resetScores()">Reset Scores</button>
+  </div>
+
+  <p class="footer">Upload this file to GitHub Pages to share it with anyone!</p>
+
+  <script>
+    const PLAYERS = {
+      X: { name: 'Abhi',     cls: 'player-x' },
+      O: { name: 'Harvijay', cls: 'player-o' }
+    };
+
+    const WINS = [
+      [0,1,2],[3,4,5],[6,7,8],
+      [0,3,6],[1,4,7],[2,5,8],
+      [0,4,8],[2,4,6]
+    ];
+
+    let board = Array(9).fill(null);
+    let current = 'X';
+    let gameOver = false;
+    let scores = { X: 0, O: 0, draw: 0 };
+
+    const cells = document.querySelectorAll('.cell');
+    const statusEl = document.getElementById('status');
+
+    function setStatus(html) { statusEl.innerHTML = html; }
+
+    cells.forEach(cell => cell.addEventListener('click', () => {
+      const i = +cell.dataset.i;
+      if (gameOver || board[i]) return;
+
+      board[i] = current;
+      cell.classList.add('taken', current.toLowerCase());
+      cell.innerHTML = `<span class="mark">${current}</span>`;
+
+      const winner = checkWinner();
+      if (winner) {
+        highlight(winner);
+        scores[current]++;
+        updateScores();
+        setStatus(`<span class="win-text">🎉 ${PLAYERS[current].name} wins!</span>`);
+        gameOver = true;
+      } else if (board.every(Boolean)) {
+        scores.draw++;
+        updateScores();
+        setStatus(`<span class="win-text">It's a draw!</span>`);
+        gameOver = true;
+      } else {
+        current = current === 'X' ? 'O' : 'X';
+        const p = PLAYERS[current];
+        setStatus(`<span class="${p.cls}">${p.name}</span>'s turn (${current})`);
+      }
+    }));
+
+    function checkWinner() {
+      return WINS.find(([a,b,c]) =>
+        board[a] && board[a] === board[b] && board[a] === board[c]
+      ) || null;
+    }
+
+    function highlight(combo) {
+      combo.forEach(i => cells[i].classList.add('win'));
+    }
+
+    function updateScores() {
+      document.getElementById('score-x').textContent    = scores.X;
+      document.getElementById('score-o').textContent    = scores.O;
+      document.getElementById('score-draw').textContent = scores.draw;
+    }
+
+    function resetGame() {
+      board = Array(9).fill(null);
+      current = 'X';
+      gameOver = false;
+      cells.forEach(c => { c.className = 'cell'; c.innerHTML = ''; });
+      const p = PLAYERS[current];
+      setStatus(`<span class="${p.cls}">${p.name}</span>'s turn (${current})`);
+    }
+
+    function resetScores() {
+      scores = { X: 0, O: 0, draw: 0 };
+      updateScores();
+      resetGame();
+    }
+  </script>
+</body>
+</html>
